@@ -1,0 +1,32 @@
+{
+  "name": "@onyou668/agent-opencode",
+  "version": "0.1.0",
+  "description": "OpenCode CLI runner and version management for Node.js",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onyou668/dsh-plugins.git",
+    "directory": "packages/agent-opencode"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

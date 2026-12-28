@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - dsh/*
+  - plugins/*
+  - tooling/*
+  - examples/*
+allowBuilds:
+  esbuild: true

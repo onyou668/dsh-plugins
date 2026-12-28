@@ -1,0 +1,12 @@
+- insert:
+    - id: onyou-subagent-opencode
+      name: '@onyou668/dsh-plugin-subagent-opencode'
+      config:
+        timeoutMs: 1800000
+        maxConcurrent: 3
+    - id: onyou-tool-opencode
+      name: '@deepseek-ai/dsh-tool-subagent'
+      config:
+        provider: opencode
+        toolName: subagent_opencode
+        maxDepth: provider-managed

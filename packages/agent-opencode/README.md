@@ -1,0 +1,12 @@
+# @onyou668/agent-opencode
+
+Node.js ESM 库，可单独使用，不依赖 DSH。执行环境需要 OpenCode CLI 1.x 正式版及其模型配置。
+
+~~~js
+import { detect, checkUpdate, execute } from '@onyou668/agent-opencode'
+const current = await detect() // 也可传可执行文件绝对路径
+console.log(current.version, await checkUpdate(current))
+const text = await execute(current.path, { cwd: process.cwd(), prompt: '概述项目', signal: AbortSignal.timeout(120000) })
+~~~
+
+检测只读本机。查询使用 npm 官方 opencode-ai/latest。upgrade 仅在调用方确认后执行指定的同主版本更新，调用方负责阻止并发操作。CLI 从标准输入读任务，按行解析 JSON 输出，不自动放行权限。执行目录和程序路径应来自可信配置。

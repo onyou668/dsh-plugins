@@ -1,0 +1,35 @@
+{
+  "name": "@onyou668/a2a-runner",
+  "version": "0.1.0",
+  "description": "Local A2A text tasks over authenticated loopback HTTP",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onyou668/dsh-plugins.git",
+    "directory": "packages/a2a-runner"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@a2a-js/sdk": "1.3.0"
+  }
+}

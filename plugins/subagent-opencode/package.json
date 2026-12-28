@@ -1,0 +1,73 @@
+{
+  "name": "@onyou668/dsh-plugin-subagent-opencode",
+  "version": "0.1.0",
+  "description": "委派本机 OpenCode 执行工作区任务，检测版本与按需升级",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./client": "./dist/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.3 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onyou668/dsh-plugins.git",
+    "directory": "plugins/subagent-opencode"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-connection"
+      ]
+    }
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "OpenCode 委派",
+      "en": "OpenCode"
+    },
+    "contributes": {
+      "panels": [
+        {
+          "id": "environment",
+          "title": {
+            "zh": "运行环境",
+            "en": "Runtime"
+          },
+          "placement": [
+            "plugin"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@onyou668/agent-opencode": "workspace:^",
+    "@onyou668/a2a-runner": "workspace:^",
+    "esbuild": "^0.27.0",
+    "@types/react": "^19.0.0"
+  }
+}
