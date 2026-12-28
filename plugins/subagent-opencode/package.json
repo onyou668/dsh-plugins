@@ -11,7 +11,9 @@
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": [
-    "dist",
+    "dist/index.js",
+    "dist/client.js",
+    "dist/server.js",
     "cordis.patch.yml"
   ],
   "scripts": {
@@ -28,6 +30,7 @@
     "directory": "plugins/subagent-opencode"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
   "dsh": {

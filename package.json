@@ -3,9 +3,10 @@
   "private": true,
   "packageManager": "pnpm@11.13.0",
   "scripts": {
+    "repo": "node scripts/repo.mjs",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "check": "pnpm build && pnpm test"
+    "check": "pnpm run repo check"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
