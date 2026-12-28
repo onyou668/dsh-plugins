@@ -1,5 +1,5 @@
 import { spawn, execFile } from 'node:child_process'
-import { access, realpath } from 'node:fs/promises'
+import { access, realpath, stat } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { isAbsolute, delimiter, join } from 'node:path'
 import { homedir } from 'node:os'
@@ -21,16 +21,19 @@ async function executable(path?: string) {
   for (const candidate of candidates) {
     try {
       await access(candidate, constants.X_OK)
+      if (!(await stat(candidate)).isFile()) continue
       return await realpath(candidate)
     } catch { /* Continue looking in PATH. */ }
   }
   throw new Error('Host 未找到 OpenCode。请先安装 opencode-ai 或配置可执行文件绝对路径。')
 }
 
-export async function detect(path?: string): Promise<Installation> {
+export async function detect(path?: string, signal?: AbortSignal): Promise<Installation> {
+  signal?.throwIfAborted()
   const file = await executable(path)
+  signal?.throwIfAborted()
   const { stdout } = await invoke(file, ['--version'], {
-    cwd: homedir(), timeout: 10000, windowsHide: true, maxBuffer: 65536,
+    cwd: homedir(), timeout: 10000, windowsHide: true, maxBuffer: 65536, signal,
   })
   const version = stripVTControlCharacters(stdout).trim().replace(/^v/, '')
   if (!stable.test(version)) throw new Error('不能识别 OpenCode 正式版版本号')

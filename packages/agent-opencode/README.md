@@ -10,3 +10,5 @@ const text = await execute(current.path, { cwd: process.cwd(), prompt: '概述�
 ~~~
 
 检测只读本机。查询使用 npm 官方 opencode-ai/latest。upgrade 仅在调用方确认后执行指定的同主版本更新，调用方负责阻止并发操作。CLI 从标准输入读任务，按行解析 JSON 输出，不自动放行权限。执行目录和程序路径应来自可信配置。
+
+可传入 detect(path, signal) 以取消正在进行的版本检测。若按 PATH 查找，传入 detect(undefined, signal)。

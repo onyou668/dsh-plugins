@@ -22,9 +22,14 @@ export async function runWorker(cwd: string, launch: Launch, prompt: string, sig
   worker.on('error', () => closed.abort(new Error('无法启动 A2A 子进程')))
   const lifetime = AbortSignal.any([signal, closed.signal])
   try {
-    const ready = once(worker, 'message', { signal: AbortSignal.any([lifetime, AbortSignal.timeout(15000)]) })
+    const startup = AbortSignal.timeout(15000)
+    const ready = once(worker, 'message', { signal: AbortSignal.any([lifetime, startup]) })
     worker.send(launch)
-    const [address] = await ready as [Address]
+    const [address] = await ready.catch(error => {
+      lifetime.throwIfAborted()
+      if (startup.aborted) throw new Error('A2A 子进程启动超时')
+      throw error
+    }) as [Address]
     return await delegate(address, prompt, lifetime)
   } finally {
     if (worker.connected) worker.disconnect()

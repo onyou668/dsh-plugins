@@ -29,3 +29,16 @@ test('CancelTask interrupts a running executor before close', async t => {
   await assert.rejects(delegate(runner.address, 'job', controller.signal), { name: 'AbortError' })
   assert.equal(cancelled, true)
 })
+
+test('cancellation before SendMessage returns still reaches admitted work', async t => {
+  const controller = new AbortController()
+  let cancelled = false
+  const runner = await listen('early', async (_, signal) => {
+    signal.onabort = () => { cancelled = true }
+    controller.abort()
+    return wait(1500, 'late', { signal })
+  })
+  t.after(() => runner.close())
+  await assert.rejects(delegate(runner.address, 'job', controller.signal), { name: 'AbortError' })
+  assert.equal(cancelled, true)
+})

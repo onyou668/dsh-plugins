@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
 import {
-  AgentCard, AGENT_CARD_PATH, CancelTaskRequest, GetTaskRequest, SendMessageRequest,
+  AgentCard, AGENT_CARD_PATH, CancelTaskRequest, GetTaskRequest, SendMessageRequest, SubscribeToTaskRequest,
   Task, TaskArtifactUpdateEvent, TaskState, TaskStatusUpdateEvent, formatSSEEvent,
 } from '@a2a-js/sdk'
 import { ClientFactory } from '@a2a-js/sdk/client'
@@ -118,13 +118,17 @@ export async function delegate({ port, token }: Address, prompt: string, signal:
   const client = await new ClientFactory().createFromAgentCard(card)
   const serviceParameters = { Authorization: 'Bearer ' + token }
   const options = { signal, serviceParameters }
+  signal.throwIfAborted()
+  // Once submitted we need the receipt even if the caller cancels in-flight.
+  // Otherwise CancelTask has no id and the admitted executor keeps running.
   const initial = await client.sendMessage(SendMessageRequest.fromJSON({
     message: { messageId: randomUUID(), role: 'ROLE_USER', parts: [{ text: prompt }] },
     configuration: { returnImmediately: true },
-  }), options)
+  }), { serviceParameters, signal: AbortSignal.timeout(4000) })
   if (!('id' in initial)) throw new Error('Expected A2A task')
   const id = initial.id
   let task = initial
+  let subscribe = card.capabilities?.streaming
   try {
     for (;;) {
       signal.throwIfAborted()
@@ -136,7 +140,14 @@ export async function delegate({ port, token }: Address, prompt: string, signal:
         }
         case TaskState.TASK_STATE_WORKING:
         case TaskState.TASK_STATE_SUBMITTED:
-          await sleep(300, undefined, { signal })
+          if (subscribe) {
+            subscribe = false
+            try {
+              // The final snapshot below includes all artifacts, including fast completions
+              // that raced with subscription or were missed during a stream disconnect.
+              for await (const _ of client.resubscribeTask(SubscribeToTaskRequest.fromJSON({ id }), options)) {}
+            } catch { signal.throwIfAborted() }
+          } else await sleep(1000, undefined, { signal })
           task = await client.getTask(GetTaskRequest.fromJSON({ id }), options)
           break
         default: {

@@ -1,6 +1,6 @@
 {
   "name": "@onyou668/a2a-runner",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local A2A text tasks over authenticated loopback HTTP",
   "type": "module",
   "main": "./dist/index.js",

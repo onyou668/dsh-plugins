@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { apply } from '../dist/index.js'
+import { Context } from '@deepseek-ai/cordis'
 
 function host(config) {
   const api = {}
   const ctx = {
     inject(names, fn) { if (names.every(name => ctx[name])) fn(ctx) },
     webServer: {},
-    on(name, callback) { api[name] = callback },
+    effect(register) { api.dispose = register() },
     subagents: { registerProvider(provider) { api.provider = provider } },
     connection: { rpc: { handle(_, callback) { api.handle = callback } } },
   }
@@ -21,6 +22,36 @@ function host(config) {
   api.start = (cwd = process.cwd()) => api.provider.start({ cwd, prompt: [{ type: 'text', text: 'reply LOCAL_PROBE' }], signal: new AbortController().signal })
   return api
 }
+
+test('Cordis teardown stops delegations and fences old providers', async () => {
+  const root = new Context()
+  let provider
+  root.provide('subagents', { registerProvider(value) { provider = value } })
+  const fiber = root.plugin({ apply }, { executable: process.execPath })
+  await fiber
+  const request = { cwd: process.cwd(), prompt: [{ type: 'text', text: 'unused' }], signal: new AbortController().signal }
+  const child = await provider.start(request)
+  await fiber.dispose()
+  assert.equal((await child.result).stopReason, 'aborted')
+  await assert.rejects(provider.start(request), /不可用/)
+})
+
+test('cancellation during CLI detection wins over a later timeout', async () => {
+  const plugin = host({ executable: process.execPath, timeoutMs: 1 })
+  const child = await plugin.start()
+  await child.dispose()
+  assert.equal((await child.result).stopReason, 'aborted')
+})
+
+test('missing workspace fails with an actionable diagnostic and frees capacity', async () => {
+  const plugin = host({ maxConcurrent: 1, executable: process.execPath })
+  for (let i = 0; i < 2; i++) {
+    const child = await plugin.start(join(tmpdir(), 'opencode-missing-worktree-test'))
+    const result = await child.result
+    assert.equal(result.stopReason, 'error')
+    assert.match(result.diagnostic, /工作目录/)
+  }
+})
 
 test('no UI required, missing CLI settles and is safe to dispose twice', async () => {
   const plugin = host({ executable: join(tmpdir(), 'missing-opencode-test-executable') })
@@ -44,13 +75,18 @@ test('non-owner, unchecked upgrade, overlapping jobs, and upgrade while busy are
   await child.dispose()
 })
 
-test('real CLI + local model stub through the packaged A2A worker', { skip: !process.env.TEST_OPENCODE }, async t => {
+test('real CLI + local model stub through the packaged A2A worker', { skip: !process.env.TEST_OPENCODE, timeout: 60000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'agent-test-'))
   const requests = []
+  let hold
   const server = createServer(async (req, res) => {
     let input = ''
     for await (const chunk of req) input += chunk
     requests.push(input.includes('LOCAL_PROBE'))
+    if (hold && input.includes('LOCAL_PROBE')) {
+      hold(res)
+      return
+    }
     const payload = { id: 'chatcmpl-local', created: 1, model: 'mock', object: 'chat.completion.chunk' }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
     for (const choice of [{delta:{ role:'assistant', content:'LOCAL_OK' },finish_reason:null}, {delta:{},finish_reason:'stop'}]) {
@@ -60,7 +96,11 @@ test('real CLI + local model stub through the packaged A2A worker', { skip: !pro
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  t.after(async () => { server.close(); await rm(dir, { recursive: true, force: true, maxRetries: 3 }) })
+  t.after(async () => {
+    server.close()
+    server.closeAllConnections()
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 })
+  })
   Object.assign(process.env, {
     XDG_DATA_HOME: dir, XDG_CONFIG_HOME: dir, XDG_CACHE_HOME: dir, XDG_STATE_HOME: dir,
     OPENCODE_DISABLE_MODELS_FETCH: 'true', OPENCODE_DISABLE_DEFAULT_PLUGINS: 'true',
@@ -71,8 +111,18 @@ test('real CLI + local model stub through the packaged A2A worker', { skip: !pro
         models: { mock: { name: 'Mock' } } } },
     }),
   })
-  const plugin = host({ timeoutMs: 30000, model: 'localtest/mock' })
+  const plugin = host({ timeoutMs: 30000, maxConcurrent: 1, model: 'localtest/mock' })
   t.after(() => plugin.dispose())
+  const inFlight = new Promise(resolve => { hold = res => resolve({ closed: once(res, 'close') }) })
+  const running = await plugin.start(dir)
+  const { closed } = await Promise.race([inFlight, running.result.then(result => {
+    throw new Error(result.diagnostic ?? 'unexpected early completion')
+  })])
+  await running.dispose()
+  assert.equal((await running.result).stopReason, 'aborted')
+  await closed
+  hold = undefined
+  // A clean stop releases the only slot, allowing an immediate retry.
   const child = await plugin.start(dir)
   const result = await child.result
   assert.equal(result.stopReason, 'completed', result.diagnostic)
