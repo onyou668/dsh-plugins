@@ -33,27 +33,34 @@ function verify(pkg, packed) {
 
 function main() {
   const [, , task, arg] = process.argv
+  const cwd = process.cwd()
+  process.chdir(resolve(import.meta.dirname, '..'))
+  const local = relative('.', cwd)
   if (!task || task === 'help') {
     console.log([
-      'make <任务> [PKG=子目录名]  /  just <任务> [子目录名]',
-      'install  安装依赖    list  列出子项目    build  构建    test  构建并测试',
-      'dev / run  启动隔离的 DSH Web，默认 subagent-opencode',
+      local ? local + '    make <任务>  /  just <任务>' : 'pnpm run repo <任务> [子目录名或包名]',
+      local ? 'install  安装工作区依赖' : 'list  查看可发布包',
+      'lint  静态检查    build  构建    test  构建并测试',
+      ...(local && !manifestOf({ path: cwd }).dsh ? [] : ['dev / run  启动隔离的 DSH Web']),
       'files  预览 npm 文件清单    check  构建、测试并校验清单',
-      'pack  打包到 .artifacts/    publish-dry-run  测试并预演 npm 发布',
-      'publish  测试并发布到 npm（只接受一个明确指定的包）',
+      'pack  打包到仓库 .artifacts/    publish-dry-run  测试并预演 npm 发布',
+      local ? 'publish  测试并发布当前包到 npm' : 'publish  仅发布一个明确指定的包',
     ].join('\n'))
     return
   }
   const dev = task === 'dev' || task === 'run'
   const publish = task === 'publish' || task === 'publish-dry-run'
   const preview = task === 'files' || task === 'check'
-  if (!dev && !publish && !preview && !['list', 'build', 'test', 'pack'].includes(task)) throw new Error('未知任务 ' + task)
+  if (!dev && !publish && !preview && !['list', 'lint', 'build', 'test', 'pack'].includes(task)) throw new Error('未知任务 ' + task)
   if (process.argv.length > 4) throw new Error('只接受一个包名。预演发布请用 publish-dry-run')
-  const selector = arg || process.env.DSH_PKG || (dev ? 'subagent-opencode' : '')
-  if (task === 'publish' && !selector) throw new Error('发布时请指定一个包，例如 make publish PKG=subagent-opencode')
+  if (local && arg) throw new Error('在子项目内执行时只能操作当前包')
+  const selector = arg || (dev ? 'subagent-opencode' : '')
+  if (task === 'publish' && !local && !selector) throw new Error('请在需要发布的子项目内执行 make publish 或 just publish')
   const workspace = pnpm(['-r', 'list', '--depth', '-1', '--json'], true)
-  const packages = workspace.filter(pkg => !pkg.private && (!selector || pkg.name === selector || basename(pkg.path) === selector))
-  if (!packages.length || (selector && packages.length !== 1)) throw new Error('请用 list 查看可用包名并精确指定一个包')
+  const packages = workspace.filter(pkg => !pkg.private && (local
+    ? relative(cwd, pkg.path) === ''
+    : !selector || pkg.name === selector || basename(pkg.path) === selector))
+  if (!packages.length || ((local || selector) && packages.length !== 1)) throw new Error('请用 pnpm -w run repo list 查看可用包名')
   if (task === 'list') {
     for (const pkg of packages) console.log(relative('.', pkg.path), pkg.name + '@' + pkg.version)
     return
@@ -62,7 +69,11 @@ function main() {
   if (dev && !manifestOf(pkg).dsh) throw new Error('dev 仅支持 DSH 插件')
   const filters = packages.flatMap(p => ['--filter', p.name])
   const withDeps = packages.flatMap(p => ['--filter', p.name + '...'])
-  pnpm(['--fail-if-no-match', ...withDeps, 'run', 'build'])
+  // Finish the entire dependency graph's lint pass before the first compiler runs.
+  pnpm(['exec', 'oxlint', '--deny-warnings', 'scripts'])
+  pnpm(['--fail-if-no-match', ...withDeps, 'run', 'lint'])
+  if (task === 'lint') return
+  pnpm([...withDeps, 'run', 'build'])
   if (task === 'build') return
   if (dev) {
     process.env.DSH_HOME = resolve('.artifacts', 'dsh', basename(pkg.path))

@@ -1,5 +1,7 @@
 # @onyou668/a2a-runner
 
+在源码仓库的本目录运行 `make check` 或 `just check`，依次执行 lint、构建、测试和清单校验。使用 `make pack` 或 `just pack` 单独打包本库。
+
 将单次文本任务交给本机执行器。基于官方 A2A 1.0 SDK 和回环 HTTP，访问凭证只交给启动方。适合受信任的父子进程，不依赖 DSH。每个服务绑定一次执行，执行器负责响应 AbortSignal。
 
 ~~~js

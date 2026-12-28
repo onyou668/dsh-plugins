@@ -1,5 +1,7 @@
 # @onyou668/agent-opencode
 
+在源码仓库的本目录运行 `make check` 或 `just check`，依次执行 lint、构建、测试和清单校验。使用 `make pack` 或 `just pack` 单独打包本库。
+
 Node.js ESM 库，可单独使用，不依赖 DSH。执行环境需要 OpenCode CLI 1.x 正式版及其模型配置。
 
 ~~~js

@@ -14,9 +14,10 @@
 
 ## 验证与发布
 
-- [Makefile](../Makefile) 和 [justfile](../justfile) 共用根目录的任务脚本。新包加入 pnpm workspace 后可用 `make list` 查看。根项目和 private 项目不参与发布。
-- `make files` 构建后用 pnpm 预览并校验清单，`make pack` 生成独立压缩包。两者都检查缺失和意外包含的文件。`pnpm check` 同时运行测试和清单校验。只检查一个包时加 `PKG=子目录名`，just 的对应写法见[根 README](../README.md#本地开发)。
-- `make publish-dry-run PKG=subagent-opencode` 运行构建、测试、打包、清单校验，再用 npm 对生成的压缩包预演发布。省略包名时预演全部公开包。核对版本与权限后，`make publish PKG=subagent-opencode` 重新走同一流程并上传该次校验过的压缩包。三个包的 publishConfig 指向 npm 官方 registry，访问级别为 public。命令不自动递增版本或创建 Git 标签。
+- 每个可独立发布到 npm 的子项目在自己的 package.json 旁提供 Makefile 和 justfile。根目录只提供 pnpm 工作区命令。新包可参考 [a2a-runner](../packages/a2a-runner/) 或 [OpenCode 插件](../plugins/subagent-opencode/)，复用 [任务脚本](../scripts/repo.mjs) 和 [just 公共命令](../scripts/package.just)。在子项目目录执行时自动选中当前包，根项目和 private 项目不参与发布。
+- 每个包都提供 `lint` 脚本，使用共享的 [Oxlint 配置](../.oxlintrc.json) 检查源码、测试和构建脚本。错误和警告都会阻止后续操作。Make 和 just 在构建前先检查共享脚本、当前包及其工作区依赖。包内直接运行 build、test 和 prepack 也须校验本包的 lint。帮助、列出项目和安装依赖可在检查未通过时使用。
+- 在包目录运行 `make files` 预览发布清单，`make pack` 生成独立压缩包。两者都检查缺失和意外包含的文件。`make check` 还会运行测试。just 对应命令见[根 README](../README.md#本地开发)。
+- 在包目录运行 `make publish-dry-run` 依次检查 lint、构建、测试、打包、校验清单，再用 npm 对压缩包预演发布。核对版本与权限后，`make publish` 重新走同一流程并上传该次校验过的压缩包。三个包的 publishConfig 指向 npm 官方 registry，访问级别为 public。命令不自动递增版本或创建 Git 标签。
 - 构建依赖后验证受影响包。测试覆盖正常结果、失败和取消，协议或更新改动要验证前后版本与错误分支。使用临时目录安装打包产物，确认脱离工作区后仍能导入。
 - UI 检查窄侧栏、手机、桌面、主题、触控及面板重开。原生清单用匹配版本的 dsh-go plugin-kit 检查。分别记录模拟与真机结果。
 - 更新包说明、使用示例和兼容性边界。各包使用独立语义版本，发布前用 Changesets 记录影响和版本，检查依赖它的独立插件是否需要重新打包。Git 标签建议采用 包名@版本。npm、GitHub Release 只在明确要求发布时执行。

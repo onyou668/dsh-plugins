@@ -2,7 +2,9 @@
 
 DSH 的主 Agent 通过 subagent_opencode 启动独立任务。插件随包提供本机 A2A 服务和 Web/H5 环境面板。目标为 DSH NEXT 0.3.0-rc.3 的外部子智能体接口与 OpenCode CLI 1.x。
 
-从工作区根目录运行 pnpm build 后，在 DSH 插件管理器选择本目录并启用。命令行程序和模型配置位于 Host。打开本插件详情，展开「OpenCode 委派」即可检测环境，无需先创建会话。已有会话也可从聊天输入区展开同一面板。委派时使用允许子智能体工具的预设。
+在源码仓库的本目录运行 `make install` 和 `make dev`，或运行 `just install` 和 `just dev`，即可启动独立的 DSH Web 开发环境。也可以用 `make build` 构建后在已有 DSH 的插件管理器选择本目录并启用。
+
+命令行程序和模型配置位于 Host。打开本插件详情，展开「OpenCode 委派」即可检测环境，无需先创建会话。已有会话也可从聊天输入区展开同一面板。委派时使用允许子智能体工具的预设。
 
 ## 试用
 
@@ -26,4 +28,4 @@ dsh-go 原生界面在插件详情展示检测结果快照，升级使用网页�
 
 ## 验证
 
-在根目录执行 pnpm check。设置环境变量 TEST_OPENCODE=1 后测试还会运行本机 CLI，使用临时配置和本机模拟模型，不测试付费模型。原生面板可以用 dsh-go 仓库的 sdk/plugin-kit/bin/check.mjs 对构建后的插件目录执行 --load 校验。模拟测试未覆盖实际升级、真实设备或用户模型鉴权。
+在源码仓库的本目录执行 `make check` 或 `just check`。插件及其两个工作区依赖通过 lint 后才会构建、测试和校验清单。`make pack` 和 `just pack` 只打包插件。设置环境变量 TEST_OPENCODE=1 后测试还会运行本机 CLI，使用临时配置和本机模拟模型，不测试付费模型。原生面板可以用 dsh-go 仓库的 sdk/plugin-kit/bin/check.mjs 对构建后的插件目录执行 --load 校验。模拟测试未覆盖实际升级、真实设备或用户模型鉴权。

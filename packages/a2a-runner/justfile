@@ -1,0 +1,5 @@
+set windows-shell := ["cmd.exe", "/d", "/c"]
+import '../../scripts/package.just'
+
+help:
+    @pnpm run repo help

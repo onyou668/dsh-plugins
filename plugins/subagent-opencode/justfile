@@ -1,0 +1,10 @@
+set windows-shell := ["cmd.exe", "/d", "/c"]
+import '../../scripts/package.just'
+
+help:
+    @pnpm run repo help
+
+dev:
+    @pnpm run repo dev
+
+alias run := dev

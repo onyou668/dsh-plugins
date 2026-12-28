@@ -14,25 +14,30 @@
 
 ## 本地开发
 
-使用 Node.js 24 LTS 和 pnpm 11。在仓库根目录选用 GNU Make 或 just，两者共用 [scripts/repo.mjs](scripts/repo.mjs)。首次使用执行安装依赖，再运行所需任务。
+使用 Node.js 24 LTS 和 pnpm 11。每个可发布包的目录里都有自己的 Makefile 和 justfile。进入目标包后任选一种工具，命令自动使用当前包，无需传包名。
 
-| 操作 | Makefile | justfile |
+~~~sh
+cd plugins/subagent-opencode
+just install
+just dev
+~~~
+
+| 操作 | GNU Make | just |
 | --- | --- | --- |
-| 安装依赖 | `make install` | `just install` |
-| 查看子项目 | `make list` | `just list` |
-| 本地启动 DSH Web | `make dev` | `just dev` |
-| 全部构建 | `make build` | `just build` |
+| 安装工作区依赖 | `make install` | `just install` |
+| 查看当前包命令 | `make help` | `just help` |
+| 静态检查 | `make lint` | `just lint` |
+| 构建 | `make build` | `just build` |
 | 构建并测试 | `make test` | `just test` |
-| 构建、测试并检查发布清单 | `make check` | `just check` |
-| 预览插件文件 | `make files PKG=subagent-opencode` | `just files subagent-opencode` |
-| 打包全部公开项目 | `make pack` | `just pack` |
-| 单独打包插件 | `make pack PKG=subagent-opencode` | `just pack subagent-opencode` |
-| 单独打包公共库 | `make pack PKG=a2a-runner` | `just pack a2a-runner` |
-| npm 发布预演 | `make publish-dry-run PKG=subagent-opencode` | `just publish-dry-run subagent-opencode` |
-| 正式发布到 npm | `make publish PKG=subagent-opencode` | `just publish subagent-opencode` |
+| 本地运行 DSH 插件 | `make dev` | `just dev` |
+| 预览 npm 文件清单 | `make files` | `just files` |
+| 构建、测试并校验清单 | `make check` | `just check` |
+| 打包当前包 | `make pack` | `just pack` |
+| npm 发布预演 | `make publish-dry-run` | `just publish-dry-run` |
+| 正式发布当前包 | `make publish` | `just publish` |
 
-`dev` 和 `run` 等效，需要 PATH 上有 `dsh` 命令。默认构建并链接本地 OpenCode 插件，独立配置保存在 `.artifacts/dsh/subagent-opencode/`。打开终端打印的本机地址。修改源码后用 Ctrl+C 停止，再次运行即可重新构建。也可将构建后的插件目录添加到已有 DSH，详见[插件说明](plugins/subagent-opencode/README.md)。
+除了帮助和安装依赖，以上任务都会先用 Oxlint 检查当前包、工作区依赖和共享任务脚本。出现错误或警告时立即停止。构建和测试包含工作区依赖，打包和发布只处理当前包。压缩包保存在仓库的 `.artifacts/`，详见[发布规范](docs/development.md#验证与发布)。
 
-项目可以用子目录名或完整 npm 包名选择。构建和测试会包含工作区依赖，打包只输出所选项目的 `.tgz` 到 `.artifacts/`。正式发布需要指定单个包并拥有 npm 对应 scope 的发布权限，详见[发布规范](docs/development.md#验证与发布)。
+OpenCode 插件的 `dev` 和 `run` 等效，需要 PATH 上有 `dsh` 命令。启动后打开终端打印的本机地址。独立配置保存在 `.artifacts/dsh/subagent-opencode/`。修改源码后按 Ctrl+C 停止，再次启动即可重新构建。两个公共库可通过 `test` 验证，无需启动 DSH。
 
-也可直接用 `pnpm install --frozen-lockfile`、`pnpm check` 和 `pnpm run repo pack subagent-opencode`。运行 `make help` 或 `just help` 查看命令。
+在仓库根目录用 `pnpm install --frozen-lockfile` 安装依赖，用 `pnpm run repo list` 查看可发布项目。可用 `pnpm lint`、`pnpm build` 和 `pnpm check` 执行整个工作区的任务。

@@ -17,8 +17,11 @@
     "cordis.patch.yml"
   ],
   "scripts": {
-    "build": "tsc && node build.mjs",
-    "test": "node --test test/*.test.mjs"
+    "repo": "node ../../scripts/repo.mjs",
+    "lint": "oxlint --deny-warnings .",
+    "build": "pnpm run lint && tsc && node build.mjs",
+    "test": "pnpm run lint && node --test test/*.test.mjs",
+    "prepack": "pnpm run lint"
   },
   "engines": {
     "node": ">=22.19.0",
